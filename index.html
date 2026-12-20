@@ -2765,8 +2765,8 @@
            Each season gets its own soundscape and signature tune,
            all synthesized: spring is birdsong and a plucked Sakura
            melody, summer a cicada chorus under a marimba riff,
-           autumn a soft wind and faint leaf rustle under a falling
-           minor phrase, winter muffled wind with a music-box
+           autumn faint leaf rustle under a falling
+           minor phrase, winter a music-box
            Jingle Bells and sleigh bells. Switching season
            crossfades the weather layers and restarts the tune
            from its first notes. Nothing plays until the sound
@@ -2781,8 +2781,8 @@
           var master = ctx.createGain();
           master.gain.value = 0;
           master.connect(ctx.destination);
-          // shared noise buffer: brownish for wind, reused (through
-          // bandpass filters) for cicadas and leaf rustle
+          // shared noise buffer, reused (through bandpass
+          // filters) for cicadas and leaf rustle
           var len = ctx.sampleRate * 3;
           var buffer = ctx.createBuffer(1, len, ctx.sampleRate);
           var data = buffer.getChannelData(0);
@@ -2799,20 +2799,6 @@
             src.start();
             return src;
           }
-          // wind: filtered noise with a slow swell
-          var filter = ctx.createBiquadFilter();
-          filter.type = 'lowpass';
-          filter.frequency.value = 420;
-          var windGain = ctx.createGain();
-          windGain.gain.value = 0.4;
-          noiseSource().connect(filter);
-          filter.connect(windGain).connect(master);
-          var lfo = ctx.createOscillator();
-          lfo.frequency.value = 0.07;
-          var lfoGain = ctx.createGain();
-          lfoGain.gain.value = 0.15;
-          lfo.connect(lfoGain).connect(windGain.gain);
-          lfo.start();
           /* Cicada chorus: two high bandpassed noise bands, each
              pulsed by its own amplitude LFO, behind a level gain
              that only opens in summer. */
@@ -2856,29 +2842,22 @@
           rustleBp.connect(rustleAm).connect(rustleLevel);
           return {
             ctx: ctx, master: master, buffer: buffer,
-            filter: filter, windGain: windGain, lfo: lfo, lfoGain: lfoGain,
             cicadaLevel: cicadaLevel, rustleLevel: rustleLevel,
             natureTimer: null, musicTimer: null, motifIdx: 0
           };
         }
-        // per-season layer levels; crossfaded on every season switch.
-        // Autumn's wind sits well under the tune: a soft, low
-        // breathing rather than a gusting presence.
+        // per-season layer levels; crossfaded on every season switch
         var SEASON_AUDIO = {
-          spring: { wind: 0.34, cutoff: 400, swell: 0.13, swellRate: 0.07, cicada: 0, rustle: 0.018 },
-          summer: { wind: 0.2, cutoff: 320, swell: 0.07, swellRate: 0.05, cicada: 0.042, rustle: 0.006 },
-          autumn: { wind: 0.33, cutoff: 540, swell: 0.16, swellRate: 0.09, cicada: 0, rustle: 0.04 },
-          winter: { wind: 0.36, cutoff: 230, swell: 0.15, swellRate: 0.045, cicada: 0, rustle: 0 }
+          spring: { cicada: 0, rustle: 0.018 },
+          summer: { cicada: 0.042, rustle: 0.006 },
+          autumn: { cicada: 0, rustle: 0.04 },
+          winter: { cicada: 0, rustle: 0 }
         };
         function setSeasonAudio(season) {
           if (!audio) return;
           var p = SEASON_AUDIO[season];
           var t = audio.ctx.currentTime;
           var tc = 0.7; // gentle crossfade, no clicks or jumps
-          audio.windGain.gain.setTargetAtTime(p.wind, t, tc);
-          audio.filter.frequency.setTargetAtTime(p.cutoff, t, tc);
-          audio.lfoGain.gain.setTargetAtTime(p.swell, t, tc);
-          audio.lfo.frequency.setTargetAtTime(p.swellRate, t, tc);
           audio.cicadaLevel.gain.setTargetAtTime(p.cicada, t, tc);
           audio.rustleLevel.gain.setTargetAtTime(p.rustle, t, tc);
         }
